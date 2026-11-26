@@ -1,0 +1,49 @@
+# Все веса и критерии — здесь. Код их не содержит.
+providers:            # порядок = цепочка отказоустойчивости
+  - {type: gemini, model: gemini-3.5-flash}
+  - {type: gemini, model: gemini-3.1-flash-lite}
+  - {type: groq,   model: openai/gpt-oss-120b}
+retry_delays: [2, 8, 30]   # секунды между попытками у одного провайдера
+
+search:
+  results: 5               # результатов на запрос
+  filter_queries: ["{name} valuation funding round"]
+  critic_queries:
+    - "{query} market competition risks"
+    - "{query} customer acquisition cost churn"
+    - "{name} competitors alternatives"
+  score_queries:
+    - "{query} startup how to get first customers"
+    - "{query} market size niche"
+
+verifier:
+  top_k: 3                 # сколько сильнейших утверждений критика проверять
+
+filter_criteria:           # проходит, если верно ВСЁ
+  - {id: online_legal, text: "Законно и полностью онлайн, без собственной лицензии до первого клиента"}
+  - {id: recurring,    text: "Деньги повторяются: подписка или комиссия с регулярных операций"}
+  - {id: no_balance,   text: "Не берём на себя кредит, страховку или хранение чужих денег (платежи через провайдера вроде Stripe Connect — допустимо)"}
+  - {id: no_trading,   text: "Не трейдинг и не государственный сервис"}
+  - {id: big_analog,   text: "Есть компания с такой моделью порядка $300 млн+ (раунд, аналог, оценка в прессе — важен порядок)"}
+
+llm_criteria:              # оценивает LLM, 1–5, 5 — лучше для первой оплаты за 3 месяца
+  mvp_speed:   "Скорость MVP: можно ли за ≤4 недели собрать тест силами 1–2 человек"
+  channel:     "Канал первых клиентов: понятно, где и как найти первых 20 платящих"
+  sales_cycle: "Короткий цикл продажи: self-serve / SMB / B2C, а не долгие enterprise-сделки"
+  niche:       "Незанятая ниша или география рядом с крупным игроком, куда можно встать"
+
+weights:                   # сумма не обязана быть 100 — нормируется
+  mvp_speed: 25
+  channel: 20
+  sales_cycle: 20
+  niche: 15
+  risk: 10                 # считается кодом из критика и проверяльщика (обратная шкала)
+  data_confidence: 10      # считается кодом: доля утверждений из первоисточника/расчёта
+
+labels:
+  mvp_speed: "Скорость MVP"
+  channel: "Канал первых клиентов"
+  sales_cycle: "Короткий цикл продажи"
+  niche: "Незанятая ниша"
+  risk: "Риски (обратная шкала)"
+  data_confidence: "Уверенность данных"
