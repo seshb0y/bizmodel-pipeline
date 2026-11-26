@@ -60,3 +60,8 @@ def test_criteria_texts_not_hardcoded_in_code():
     code = "".join(p.read_text(encoding="utf-8") for p in (common.ROOT / "pipeline").glob("*.py"))
     for text in [*CFG["llm_criteria"].values(), *(c["text"] for c in CFG["filter_criteria"])]:
         assert text not in code
+
+
+def test_verifier_input_sorts_by_coerced_severity():
+    critic = {"claims": [{"claim": "a", "severity": "abc"}, {"claim": "b", "severity": "5"}, {"claim": "c", "severity": 1}]}
+    assert [c["claim"] for c in stages.verifier_input(critic, 2)] == ["b", "a"]

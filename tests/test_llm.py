@@ -39,3 +39,14 @@ def test_full_input_and_sha_logged(tmp_env):
     llm.ask("вход агента", {}, [("a", lambda p, s: "{}")], [], "verify", "m1", sleep=NO_SLEEP)
     first = read_log(tmp_env)[0]
     assert first["event"] == "llm_input" and first["prompt"] == "вход агента" and len(first["sha256"]) == 64
+
+
+def test_error_log_scrubs_api_keys(tmp_env):
+    from tests.conftest import read_log
+
+    def boom(prompt, schema):
+        raise RuntimeError("403 https://x/v1?key=AIzaSyFAKEFAKEFAKEFAKEFAKE123 gsk_" + "a" * 25)
+
+    llm.ask("p", {}, [("p1", boom)], [], "critic", "m1")
+    err = [e for e in read_log(tmp_env) if e["event"] == "llm_error"][0]
+    assert "AIza" not in err["error"] and "gsk_" not in err["error"] and "[скрыто]" in err["error"]

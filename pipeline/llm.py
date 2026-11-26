@@ -2,9 +2,17 @@
 import hashlib
 import json
 import os
+import re
 import time
 
 from . import common
+
+
+_SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{20,}|gsk_[0-9A-Za-z]{20,}|key=[^&\s]+")
+
+
+def _scrub(text):
+    return _SECRET.sub("[скрыто]", text)
 
 
 def _gemini(model):
@@ -73,6 +81,6 @@ def ask(prompt, schema, providers, delays, stage, item_id, sleep=time.sleep):
                 return data
             except Exception as e:  # noqa: BLE001 — любая ошибка провайдера = повод для повтора
                 common.log("llm_error", stage=stage, item=item_id, sha256=sha, provider=name,
-                           attempt=attempt, error=str(e)[:300])
+                           attempt=attempt, error=_scrub(str(e))[:300])
     common.log("llm_failed", stage=stage, item=item_id, sha256=sha)
     return None

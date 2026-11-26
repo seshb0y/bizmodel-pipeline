@@ -1,6 +1,6 @@
 """Этапы конвейера. Каждый — отдельный вызов LLM без общей истории; результат кэшируется."""
 from .common import cached, log
-from .scoring import enforce_url
+from .scoring import enforce_url, to_score
 from .search import format_sources
 
 METHODS = ["первоисточник", "расчёт", "суждение модели", "нужен человек"]
@@ -91,7 +91,7 @@ def run_critic(m, cfg, ask_fn, search_fn):
 
 def verifier_input(critic, top_k):
     """Изоляция агентов: дальше уходят только текст утверждения и его ссылка."""
-    top = sorted(critic["claims"], key=lambda c: -c["severity"])[:top_k]
+    top = sorted(critic["claims"], key=lambda c: -to_score(c.get("severity")))[:top_k]
     return [{"claim": c["claim"], "source_url": c.get("source_url", "")} for c in top]
 
 

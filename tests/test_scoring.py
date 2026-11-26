@@ -36,3 +36,15 @@ def test_enforce_url_downgrades_unknown_url():
     assert scoring.enforce_url({**p, "source_url": "https://real.com"}, {"https://real.com"})["method"] == "первоисточник"
     human = scoring.enforce_url({**p, "method": "нужен человек"}, set())
     assert human["method"] == "нужен человек" and human["confidence"] == "низкая"
+
+
+def test_to_score_coerces_garbage():
+    assert scoring.to_score("4") == 4 and scoring.to_score("abc") == 3
+    assert scoring.to_score(9) == 5 and scoring.to_score(None) == 3
+
+
+def test_risk_score_tolerates_garbage_model_output():
+    top = [{"severity": "4"}, {"severity": "abc"}]
+    assert scoring.risk_score(top, []) == round(6 - 3.5, 2)
+    verdicts = [{"claim_index": 99, "status": "опровергнуто"}, {"claim_index": "x", "status": "опровергнуто"}]
+    assert scoring.risk_score(top, verdicts) == round(6 - 3.5, 2)
