@@ -12,6 +12,8 @@ def to_score(value, default):
 
 def enforce_url(passport, allowed_urls):
     """URL не из выдачи поиска → утверждение считается суждением модели с низкой уверенностью."""
+    if passport.get("status") == "противоречие":  # решение №2: противоречие решает человек
+        passport = {**passport, "method": "нужен человек", "confidence": "низкая"}
     url = passport.get("source_url", "")
     if url and url in allowed_urls:
         return passport

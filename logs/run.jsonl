@@ -209,3 +209,10 @@
 {"ts": "2026-11-27T00:49:51", "event": "llm_ok", "stage": "filter", "item": "stripe", "sha256": "6c1ecdf98eeefe87a76bf59cccbd093e6cdce3365192e48406f6fdef7699234d", "provider": "gemini:gemini-3.1-flash-lite", "attempt": 0}
 {"ts": "2026-11-27T00:49:51", "event": "rejected", "item": "stripe", "criterion": "no_balance", "reason": "Бизнес-модель предполагает прохождение денег через собственные счета компании, что нарушает критерий отсутствия хранения чужих денег."}
 {"ts": "2026-11-27T00:49:51", "event": "run_end", "scored": 10, "rejected": 5, "unverified": 0}
+{"ts": "2026-11-27T01:28:56", "event": "run_start", "models": 15, "providers": ["gemini-3.1-flash-lite", "gemini-3.5-flash", "openai/gpt-oss-120b"]}
+{"ts": "2026-11-27T01:28:56", "event": "rejected", "item": "brex", "criterion": "no_balance", "reason": "Бизнес-модель корпоративных кредитных карт предполагает выдачу кредитов, что нарушает критерий отсутствия балансовых рисков."}
+{"ts": "2026-11-27T01:28:56", "event": "rejected", "item": "coinbase", "criterion": "no_trading", "reason": "Бизнес-модель биржи криптовалют классифицируется как трейдинговая платформа, что прямо нарушает критерий no_trading."}
+{"ts": "2026-11-27T01:28:56", "event": "rejected", "item": "gusto", "criterion": "no_balance", "reason": "Модель предполагает прохождение зарплатных денег клиентов через счета компании, что нарушает критерий отсутствия хранения чужих денег."}
+{"ts": "2026-11-27T01:28:56", "event": "rejected", "item": "instacart", "criterion": "online_legal", "reason": "Бизнес-модель доставки продуктов требует физического присутствия и логистической инфраструктуры, что не является полностью онлайн-сервисом."}
+{"ts": "2026-11-27T01:28:56", "event": "rejected", "item": "stripe", "criterion": "no_balance", "reason": "Бизнес-модель предполагает прохождение денег через собственные счета компании, что нарушает критерий отсутствия хранения чужих денег."}
+{"ts": "2026-11-27T01:28:56", "event": "run_end", "scored": 10, "rejected": 5, "unverified": 0}

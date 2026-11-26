@@ -52,3 +52,9 @@ def test_risk_score_tolerates_garbage_model_output():
     assert scoring.risk_score(top, []) == round(6 - 4.5, 2)  # мусорная severity = 5
     verdicts = [{"claim_index": 99, "status": "опровергнуто"}, {"claim_index": "x", "status": "опровергнуто"}]
     assert scoring.risk_score(top, verdicts) == round(6 - 4.5, 2)
+
+
+def test_contradiction_always_needs_human():
+    v = {"status": "противоречие", "source_url": "https://a.com", "method": "суждение модели", "confidence": "средняя"}
+    r = scoring.enforce_url(v, {"https://a.com"})
+    assert r["method"] == "нужен человек" and r["confidence"] == "низкая" and r["source_url"] == "https://a.com"
