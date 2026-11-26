@@ -1,0 +1,78 @@
+"""Цепочка LLM-провайдеров: повтор с паузой → следующий провайдер → None («не проверена»)."""
+import hashlib
+import json
+import os
+import time
+
+from . import common
+
+
+def _gemini(model):
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(
+        api_key=os.environ["GEMINI_API_KEY"],
+        # встроенные повторы SDK выключены — повторяем сами, иначе 429 висит минутами
+        http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=1), timeout=90_000),
+    )
+
+    def call(prompt, schema):
+        r = client.models.generate_content(
+            model=model,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json", response_schema=schema, temperature=0.2
+            ),
+        )
+        return r.text
+
+    return call
+
+
+def _groq(model):
+    from groq import Groq
+
+    client = Groq(api_key=os.environ["GROQ_API_KEY"], max_retries=0, timeout=90)
+
+    def call(prompt, schema):
+        r = client.chat.completions.create(
+            model=model,
+            temperature=0.2,
+            response_format={"type": "json_object"},
+            messages=[{"role": "user", "content": prompt + "\n\nОтветь ТОЛЬКО JSON по схеме:\n"
+                       + json.dumps(schema, ensure_ascii=False)}],
+        )
+        return r.choices[0].message.content
+
+    return call
+
+
+FACTORIES = {"gemini": _gemini, "groq": _groq}
+
+
+def make_providers(cfg):
+    return [(f"{p['type']}:{p['model']}", FACTORIES[p["type"]](p["model"])) for p in cfg["providers"]]
+
+
+def ask(prompt, schema, providers, delays, stage, item_id, sleep=time.sleep):
+    """Вернуть dict от первого ответившего провайдера или None. Полный вход и sha256 — в лог."""
+    sha = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+    common.log("llm_input", stage=stage, item=item_id, sha256=sha, prompt=prompt)
+    for name, call in providers:
+        for attempt, delay in enumerate([0, *delays]):
+            if delay:
+                sleep(delay)
+            try:
+                data = json.loads(call(prompt, schema))
+                missing = [k for k in schema.get("required", []) if k not in data]
+                if missing:
+                    raise ValueError(f"нет полей {missing}")
+                common.log("llm_ok", stage=stage, item=item_id, sha256=sha, provider=name, attempt=attempt)
+                data["_provider"] = name
+                return data
+            except Exception as e:  # noqa: BLE001 — любая ошибка провайдера = повод для повтора
+                common.log("llm_error", stage=stage, item=item_id, sha256=sha, provider=name,
+                           attempt=attempt, error=str(e)[:300])
+    common.log("llm_failed", stage=stage, item=item_id, sha256=sha)
+    return None
