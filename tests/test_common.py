@@ -25,3 +25,13 @@ def test_config_and_models_load():
     assert len(models) == 15 and len({m["id"] for m in models}) == 15
     for m in models:
         assert {"id", "name", "url", "model", "market", "revenue", "query"} <= set(m)
+
+
+def test_cached_rejects_path_traversal_keys(tmp_env):
+    import pytest
+    calls = []
+    with pytest.raises(ValueError):
+        common.cached("st", "../evil", lambda: calls.append(1))
+    with pytest.raises(ValueError):
+        common.cached("../st", "m1", lambda: calls.append(1))
+    assert calls == []

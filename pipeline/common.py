@@ -1,5 +1,6 @@
 """Общие утилиты: пути, YAML, лог событий, кэш этапов."""
 import json
+import re
 import time
 from pathlib import Path
 
@@ -24,6 +25,9 @@ def log(event, **fields):
 
 def cached(stage, item_id, fn):
     """Если результат этапа уже на диске — вернуть его без вызова fn. None не кэшируется."""
+    for key in (stage, item_id):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", str(key)):
+            raise ValueError(f"недопустимый ключ кэша: {key!r}")
     path = OUT / stage / f"{item_id}.json"
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
