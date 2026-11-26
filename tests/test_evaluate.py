@@ -18,6 +18,8 @@ def make_ask(good_score, fail_stage=None, reject=False):
                     "analog": {"name": "A", "valuation": "$1B", **P}}
         if stage == "critic":
             return {"claims": [{"claim": f"риск {k}", "severity": 3, **P} for k in range(4)]}
+        if stage == "verify_queries":
+            return {"queries": ["risk query"]}
         if stage == "verify":
             return {"results": [{"claim_index": 0, "status": "опровергнуто", "evidence": "e", "conflict_value": "", **P}]}
         return {"summary": "суть", "payment": "подписка", "test_plan": ["шаг"], "test_cost": "$500", "test_weeks": 6,

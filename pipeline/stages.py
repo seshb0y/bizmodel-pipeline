@@ -31,6 +31,8 @@ VERIFY_SCHEMA = _s("object", properties={"results": _s("array", items=_s("object
     "conflict_value": _s("string"), **PASSPORT}, required=["claim_index", "status", "evidence", *PASSPORT_REQ]))},
     required=["results"])
 
+QUERIES_SCHEMA = _s("object", properties={"queries": _s("array", items=_s("string"))}, required=["queries"])
+
 SOURCES_RULE = ("Источники (ссылайся ТОЛЬКО на URL из этого списка; если утверждение не из источника — "
                 "source_url пустой и method «суждение модели»):\n")
 
@@ -97,7 +99,13 @@ def verifier_input(critic, top_k):
 
 def run_verifier(item_id, claims, cfg, ask_fn, search_fn):
     def go():
-        sources = search_fn([c["claim"][:150] for c in claims], "verify", item_id)
+        numbered = "\n".join(f"{i + 1}. {c['claim']}" for i, c in enumerate(claims))
+        prompt_q = ("Для каждого утверждения ниже придумай один короткий поисковый запрос на английском (3–8 слов), "
+                    "чтобы найти факты для его проверки. Верни queries в том же порядке.\n\n" + numbered)
+        q = ask_fn(prompt_q, QUERIES_SCHEMA, "verify_queries", item_id)
+        queries = [s[:100] for s in q["queries"][:len(claims)]] if q and q["queries"] else []
+        queries = queries or [c["claim"][:100] for c in claims]
+        sources = search_fn(queries, "verify", item_id)
         listing = "\n".join(f"{i}. {c['claim']} (заявленный источник: {c['source_url'] or 'нет'})"
                             for i, c in enumerate(claims))
         prompt = ("Ты фактчекер. Проверь каждое утверждение по источникам.\n\n"

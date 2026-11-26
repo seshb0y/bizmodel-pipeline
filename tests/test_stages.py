@@ -41,6 +41,9 @@ def test_verifier_sees_only_claim_and_source_url(tmp_env):
     seen = {}
 
     def fake_ask(prompt, schema, stage, item):
+        if stage == "verify_queries":
+            seen["queries_prompt"] = prompt
+            return {"queries": ["q5", "q4", "q3"]}
         seen["prompt"] = prompt
         return {"results": [{"claim_index": 0, "status": "подтверждено", "evidence": "e", "conflict_value": "",
                              "source_url": "https://real.com", "date": "", "method": "первоисточник", "confidence": "высокая"}]}
@@ -49,6 +52,37 @@ def test_verifier_sees_only_claim_and_source_url(tmp_env):
     assert "утверждение 5" in seen["prompt"]
     for secret in ("СЕКРЕТ", "severity", "2020", "утверждение 1"):
         assert secret not in seen["prompt"]
+    assert "утверждение 5" in seen["queries_prompt"]
+    for secret in ("СЕКРЕТ", "severity", "2020", "утверждение 1", "https://real.com"):
+        assert secret not in seen["queries_prompt"]
+
+
+def _verify_claims():
+    return [{"claim": "а" * 150, "source_url": ""}, {"claim": "второе утверждение", "source_url": ""}]
+
+
+def _verify_ask(queries_answer):
+    def ask(prompt, schema, stage, item):
+        if stage == "verify_queries":
+            return queries_answer
+        return {"results": []}
+    return ask
+
+
+def test_verifier_searches_by_english_queries(tmp_env):
+    searched = []
+    search = lambda qs, st, i: searched.append((list(qs), st)) or SRC
+    answer = {"queries": ["x" * 200, "english query two", "лишний"]}
+    stages.run_verifier("m1", _verify_claims(), CFG, _verify_ask(answer), search)
+    assert searched == [(["x" * 100, "english query two"], "verify")]
+
+
+def test_verifier_falls_back_to_claim_text_when_queries_missing(tmp_env):
+    searched = []
+    search = lambda qs, st, i: searched.append(list(qs)) or SRC
+    claims = _verify_claims()
+    stages.run_verifier("m1", claims, CFG, _verify_ask(None), search)
+    assert searched == [[c["claim"][:100] for c in claims]]
 
 
 def test_score_schema_built_from_config_keys():
