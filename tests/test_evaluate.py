@@ -85,3 +85,8 @@ def test_long_text_truncated_in_report(tmp_env):
     r["score"]["summary"] = "слово " * 200
     html = render.render([r], CFG).read_text(encoding="utf-8")
     assert "слово " * 100 not in html and CFG["max_text_len"] == 300
+
+
+def test_garbage_criterion_score_becomes_one(tmp_env):
+    r = run(model(1), make_ask("мусор"))
+    assert all(r["scores"][k] == 1 for k in CFG["llm_criteria"])

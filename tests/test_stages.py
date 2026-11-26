@@ -63,5 +63,5 @@ def test_criteria_texts_not_hardcoded_in_code():
 
 
 def test_verifier_input_sorts_by_coerced_severity():
-    critic = {"claims": [{"claim": "a", "severity": "abc"}, {"claim": "b", "severity": "5"}, {"claim": "c", "severity": 1}]}
-    assert [c["claim"] for c in stages.verifier_input(critic, 2)] == ["b", "a"]
+    critic = {"claims": [{"claim": "a", "severity": "abc"}, {"claim": "b", "severity": "3"}, {"claim": "c", "severity": 1}]}
+    assert [c["claim"] for c in stages.verifier_input(critic, 2)] == ["a", "b"]  # мусор = 5, проверяем в первую очередь

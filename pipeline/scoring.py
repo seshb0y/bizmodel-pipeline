@@ -2,7 +2,7 @@
 SOLID_METHODS = {"первоисточник", "расчёт"}
 
 
-def to_score(value, default=3):
+def to_score(value, default):
     """Мусор от модели → целое 1..5."""
     try:
         return max(1, min(5, int(float(value))))
@@ -24,7 +24,7 @@ def risk_score(top_claims, verdicts):
     refuted = {v["claim_index"] for v in verdicts
                if v.get("status") == "опровергнуто" and isinstance(v.get("claim_index"), int)
                and v["claim_index"] in range(len(top_claims))}
-    severities = [to_score(c.get("severity")) for i, c in enumerate(top_claims) if i not in refuted]
+    severities = [to_score(c.get("severity"), 5) for i, c in enumerate(top_claims) if i not in refuted]
     if not severities:
         return 5.0
     return round(max(1.0, min(5.0, 6 - sum(severities) / len(severities))), 2)

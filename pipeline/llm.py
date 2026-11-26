@@ -11,8 +11,16 @@ from . import common
 _SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{20,}|gsk_[0-9A-Za-z]{20,}|key=[^&\s]+")
 
 
+_AUTH = re.compile(r"(authorization|bearer|api[-_]?key)\s*[:=]\s*(?:bearer\s+)?\S+", re.IGNORECASE)
+_MIN_SECRET_LEN = 8
+
+
 def _scrub(text):
-    return _SECRET.sub("[скрыто]", text)
+    for name in ("GEMINI_API_KEY", "GROQ_API_KEY"):
+        value = os.environ.get(name, "")
+        if len(value) >= _MIN_SECRET_LEN:
+            text = text.replace(value, "[скрыто]")
+    return _AUTH.sub("[скрыто]", _SECRET.sub("[скрыто]", text))
 
 
 _TYPES = {"object": dict, "array": list, "string": str, "boolean": bool}

@@ -1,3 +1,5 @@
+import pytest
+
 from pipeline import scoring
 
 W = {"a": 25, "b": 10}
@@ -39,12 +41,14 @@ def test_enforce_url_downgrades_unknown_url():
 
 
 def test_to_score_coerces_garbage():
-    assert scoring.to_score("4") == 4 and scoring.to_score("abc") == 3
-    assert scoring.to_score(9) == 5 and scoring.to_score(None) == 3
+    assert scoring.to_score("4", 1) == 4 and scoring.to_score("abc", 1) == 1
+    assert scoring.to_score(9, 1) == 5 and scoring.to_score(None, 5) == 5
+    with pytest.raises(TypeError):
+        scoring.to_score("4")
 
 
 def test_risk_score_tolerates_garbage_model_output():
     top = [{"severity": "4"}, {"severity": "abc"}]
-    assert scoring.risk_score(top, []) == round(6 - 3.5, 2)
+    assert scoring.risk_score(top, []) == round(6 - 4.5, 2)  # мусорная severity = 5
     verdicts = [{"claim_index": 99, "status": "опровергнуто"}, {"claim_index": "x", "status": "опровергнуто"}]
-    assert scoring.risk_score(top, verdicts) == round(6 - 3.5, 2)
+    assert scoring.risk_score(top, verdicts) == round(6 - 4.5, 2)

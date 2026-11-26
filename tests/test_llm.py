@@ -90,3 +90,13 @@ def test_ask_rejects_invalid_nested_and_retries(tmp_env):
     answers = iter(['{"claims": ["строка"]}', json.dumps({"claims": [{"claim": "c", "severity": 3, **_P}]})])
     r = llm.ask("p", stages.CRITIC_SCHEMA, [("a", lambda p, s: next(answers))], [1], "critic", "m1", sleep=NO_SLEEP)
     assert r["claims"][0]["claim"] == "c"
+
+
+def test_scrub_replaces_env_values_and_auth_forms(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-secret-value-1")
+    monkeypatch.setenv("GROQ_API_KEY", "short")  # < 8 — не заменяется
+    text = "k=gem-secret-value-1 short; AUTHORIZATION: Bearer tok123; api_key=zzz; Api-Key: yyy"
+    out = llm._scrub(text)
+    for leak in ("gem-secret-value-1", "tok123", "zzz", "yyy"):
+        assert leak not in out
+    assert "short" in out

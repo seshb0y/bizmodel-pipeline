@@ -91,7 +91,7 @@ def run_critic(m, cfg, ask_fn, search_fn):
 
 def verifier_input(critic, top_k):
     """Изоляция агентов: дальше уходят только текст утверждения и его ссылка."""
-    top = sorted(critic["claims"], key=lambda c: -to_score(c.get("severity")))[:top_k]
+    top = sorted(critic["claims"], key=lambda c: -to_score(c.get("severity"), 5))[:top_k]
     return [{"claim": c["claim"], "source_url": c.get("source_url", "")} for c in top]
 
 

@@ -21,8 +21,8 @@ def evaluate(m, cfg, ask_fn, search_fn):
 
     verdicts = verify["results"] if verify else []
     by_index = {v["claim_index"]: v for v in verdicts}
-    top = sorted(critic["claims"], key=lambda c: -to_score(c.get("severity")))[:k]
-    scores = {key: to_score(score["scores"][key]["score"]) for key in cfg["llm_criteria"]}
+    top = sorted(critic["claims"], key=lambda c: -to_score(c.get("severity"), 5))[:k]
+    scores = {key: to_score(score["scores"][key]["score"], 1) for key in cfg["llm_criteria"]}
     scores["risk"] = risk_score(top, verdicts)
     scores["data_confidence"] = confidence_score([f["analog"], *critic["claims"], *verdicts, *score["scores"].values()])
     return {
