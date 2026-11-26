@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рейтинг бизнес-моделей</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1c1c1c;--muted:#6b6b6b;--line:#e4e4e0;--accent:#2457d6;
+--src:#1e8a4a;--calc:#2457d6;--model:#7a7a7a;--human:#d9731a}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1400px;margin:0 auto;padding:24px 16px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 12px}.muted{color:var(--muted)}
+table{border-collapse:collapse;width:100%;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#fafaf8;font-weight:600}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+.stat{background:var(--card);border:1px solid var(--line);padding:10px 16px;border-radius:8px}
+.stat b{font-size:22px;display:block}
+.big{font-size:28px;font-weight:700}
+.bar{height:8px;background:var(--line);border-radius:4px;margin:4px 0}.bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:10px;color:#fff;white-space:nowrap}
+.m-первоисточник{background:var(--src)}.m-расчёт{background:var(--calc)}.m-суждение{background:var(--model)}.m-нужен{background:var(--human)}
+.compare-wrap{overflow-x:auto}.compare th.row{width:170px;background:#fafaf8}
+.compare td{min-width:260px}
+ul{margin:4px 0;padding-left:18px}a{color:var(--accent)}
+details{font-size:13px}
+.hidden{display:none}
+</style>
+</head>
+<body><main>
+{% macro badge(p) %}{% if p %}<span class="badge m-{{ p.method.split(' ')[0] }}">{{ p.method }}</span>
+<span class="muted" style="font-size:12px">· {{ p.confidence }}{% if p.date %} · {{ p.date }}{% endif %}</span>
+{% if p.source_url %} <a href="{{ p.source_url }}" target="_blank" rel="noopener">источник</a>{% endif %}{% endif %}{% endmacro %}
+{% set icons = {"подтверждено": "✅", "опровергнуто": "❌", "противоречие": "⚠️", "нет источника": "❓"} %}
+
+<h1>Рейтинг бизнес-моделей</h1>
+<p class="muted">Критерий: вероятность запустить тест, проверить спрос и получить первую оплату за 3 месяца. Сформировано {{ generated }}.</p>
+<div class="stats">
+  <div class="stat"><b>{{ total_count }}</b>моделей на входе</div>
+  <div class="stat"><b>{{ scored|length }}</b>прошли и оценены</div>
+  <div class="stat"><b>{{ rejected|length }}</b>отсеяны</div>
+  <div class="stat"><b>{{ unverified|length }}</b>не проверены</div>
+</div>
+
+<h2>Рейтинг — от сильной к слабой</h2>
+<table>
+<tr><th>Сравнить</th><th>#</th><th>Модель</th><th>Балл /5</th><th>Суть</th><th>Срок до оплаты</th></tr>
+{% for r in scored %}
+<tr><td><input type="checkbox" class="pick" value="{{ r.model.id }}" {% if loop.index <= 3 %}checked{% endif %}></td>
+<td>{{ loop.index }}</td><td><b>{{ r.model.name }}</b></td><td class="big">{{ r.total }}</td>
+<td>{{ r.score.summary }}</td><td>{{ r.score.test_weeks }} нед.</td></tr>
+{% endfor %}
+</table>
+
+<h2>Карточки рядом</h2>
+<p class="muted">Отметьте модели в рейтинге — их карточки встанут колонками. Цвет метки — откуда утверждение:
+<span class="badge m-первоисточник">первоисточник</span> <span class="badge m-расчёт">расчёт</span>
+<span class="badge m-суждение">суждение модели</span> <span class="badge m-нужен">нужен человек</span></p>
+<div class="compare-wrap"><table class="compare">
+<tr><th class="row"></th>{% for r in scored %}<th data-m="{{ r.model.id }}">{{ r.model.name }} <a href="{{ r.model.url }}" target="_blank" rel="noopener">YC</a></th>{% endfor %}</tr>
+<tr><th class="row">Суть</th>{% for r in scored %}<td data-m="{{ r.model.id }}">{{ r.score.summary }}<br><span class="muted">{{ r.model.market }} · {{ r.score.payment }}</span></td>{% endfor %}</tr>
+<tr><th class="row">Итоговый балл</th>{% for r in scored %}<td data-m="{{ r.model.id }}"><span class="big">{{ r.total }}</span> / 5</td>{% endfor %}</tr>
+{% for key, weight in cfg.weights.items() %}
+<tr><th class="row">{{ cfg.labels[key] }} <span class="muted">· вес {{ weight }}</span></th>
+{% for r in scored %}<td data-m="{{ r.model.id }}"><b>{{ r.scores[key] }}</b>
+<div class="bar"><i style="width:{{ (r.scores[key] / 5 * 100)|round }}%"></i></div>
+{% if key in r.score.scores %}<span style="font-size:13px">{{ r.score.scores[key].rationale }}</span><br>{{ badge(r.score.scores[key]) }}
+{% elif key == "risk" %}<span class="muted" style="font-size:13px">из рисков критика{% if not r.verify_ok %} (проверка не выполнена){% endif %}</span>
+{% else %}<span class="muted" style="font-size:13px">доля утверждений из первоисточника/расчёта</span>{% endif %}</td>{% endfor %}</tr>
+{% endfor %}
+<tr><th class="row">Аналог $300 млн+</th>{% for r in scored %}<td data-m="{{ r.model.id }}">{{ r.filter.analog.name }} — {{ r.filter.analog.valuation }}<br>{{ badge(r.filter.analog) }}</td>{% endfor %}</tr>
+<tr><th class="row">3 главных риска</th>{% for r in scored %}<td data-m="{{ r.model.id }}"><ul>
+{% for c in r.top %}<li>{{ c.claim }} <span class="muted">(сила {{ c.severity }})</span><br>
+{% if c.verdict %}{{ icons.get(c.verdict.status, "❓") }} {{ c.verdict.status }}: {{ c.verdict.evidence }}{% if c.verdict.conflict_value %} / другое значение: {{ c.verdict.conflict_value }}{% endif %} {{ badge(c.verdict) }}
+{% else %}❓ не проверено{% endif %}</li>{% endfor %}</ul></td>{% endfor %}</tr>
+<tr><th class="row">Что проверить за 2 недели</th>{% for r in scored %}<td data-m="{{ r.model.id }}"><ul>{% for s in r.score.test_plan %}<li>{{ s }}</li>{% endfor %}</ul></td>{% endfor %}</tr>
+<tr><th class="row">Стоимость и срок теста</th>{% for r in scored %}<td data-m="{{ r.model.id }}">{{ r.score.test_cost }} · {{ r.score.test_weeks }} нед. <span class="badge m-суждение">суждение модели</span></td>{% endfor %}</tr>
+<tr><th class="row">Все утверждения критика</th>{% for r in scored %}<td data-m="{{ r.model.id }}"><details><summary>{{ r.critic.claims|length }} шт.</summary><ul>
+{% for c in r.critic.claims %}<li>{{ c.claim }} {{ badge(c) }}</li>{% endfor %}</ul></details></td>{% endfor %}</tr>
+</table></div>
+
+<h2>Отсеяны на фильтре</h2>
+<table><tr><th>Модель</th><th>Сработавший критерий</th><th>Причина</th></tr>
+{% for r in rejected %}<tr><td>{{ r.model.name }}</td><td><code>{{ r.filter.failed_criterion }}</code></td><td>{{ r.filter.reason }}</td></tr>{% endfor %}
+</table>
+
+{% if unverified %}<h2>Не проверены (сбой всех LLM-провайдеров)</h2>
+<table><tr><th>Модель</th><th>Этап сбоя</th></tr>
+{% for r in unverified %}<tr><td>{{ r.model.name }}</td><td>не проверена на этапе «{{ r.stage }}»</td></tr>{% endfor %}
+</table>{% endif %}
+</main>
+<script>
+function sync(){const on=new Set([...document.querySelectorAll('.pick:checked')].map(c=>c.value));
+document.querySelectorAll('[data-m]').forEach(el=>el.classList.toggle('hidden',!on.has(el.dataset.m)));}
+document.querySelectorAll('.pick').forEach(c=>c.addEventListener('change',sync));sync();
+</script>
+</body></html>
