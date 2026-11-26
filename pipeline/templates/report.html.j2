@@ -84,7 +84,7 @@ details{font-size:13px}
 {% for r in rejected %}<tr><td>{{ r.model.name }}</td><td><code>{{ r.filter.failed_criterion }}</code></td><td>{{ r.filter.reason|truncate(cfg.max_text_len) }}</td></tr>{% endfor %}
 </table>
 
-{% if unverified %}<h2>Не проверены (сбой всех LLM-провайдеров)</h2>
+{% if unverified %}<h2>Не проверены (сбой LLM-провайдеров или ошибка обработки)</h2>
 <table><tr><th>Модель</th><th>Этап сбоя</th></tr>
 {% for r in unverified %}<tr><td>{{ r.model.name }}</td><td>не проверена на этапе «{{ r.stage }}»</td></tr>{% endfor %}
 </table>{% endif %}
