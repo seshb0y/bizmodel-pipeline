@@ -5,7 +5,7 @@ import sys
 from dotenv import load_dotenv
 
 from pipeline import common
-from pipeline.evaluate import evaluate
+from pipeline.evaluate import safe_evaluate
 from pipeline.llm import ask, make_providers
 from pipeline.render import render
 from pipeline.search import search
@@ -30,7 +30,7 @@ def main():
     results = []
     for i, m in enumerate(models, 1):
         print(f"[{i}/{len(models)}] {m['name']}...", flush=True)
-        results.append(evaluate(m, cfg, ask_fn, search_fn))
+        results.append(safe_evaluate(m, cfg, ask_fn, search_fn))
     path = render(results, cfg)
     counts = {s: sum(r["status"] == s for r in results) for s in ("scored", "rejected", "unverified")}
     common.log("run_end", **counts)

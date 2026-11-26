@@ -1,5 +1,5 @@
 """Прогон одной модели через все этапы. Статусы: scored / rejected / unverified."""
-from . import stages
+from . import common, stages
 from .scoring import confidence_score, risk_score, to_score, total
 
 
@@ -30,3 +30,12 @@ def evaluate(m, cfg, ask_fn, search_fn):
         "top": [{**c, "verdict": by_index.get(i)} for i, c in enumerate(top)],
         "verify_ok": verify is not None, "scores": scores, "total": total(scores, cfg["weights"]),
     }
+
+
+def safe_evaluate(m, cfg, ask_fn, search_fn):
+    """Одна модель не должна ронять весь прогон."""
+    try:
+        return evaluate(m, cfg, ask_fn, search_fn)
+    except Exception as e:  # noqa: BLE001
+        common.log("evaluate_error", item=m["id"], error=str(e)[:300])
+        return {"model": m, "status": "unverified", "stage": "error"}

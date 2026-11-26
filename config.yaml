@@ -4,6 +4,7 @@ providers:            # порядок = цепочка отказоустойч
   - {type: gemini, model: gemini-3.1-flash-lite}
   - {type: groq,   model: openai/gpt-oss-120b}
 retry_delays: [2, 8, 30]   # секунды между попытками у одного провайдера
+max_text_len: 300          # обрезка текстов от LLM в отчёте
 
 search:
   results: 5               # результатов на запрос

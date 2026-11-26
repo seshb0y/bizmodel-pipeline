@@ -15,6 +15,34 @@ def _scrub(text):
     return _SECRET.sub("[скрыто]", text)
 
 
+_TYPES = {"object": dict, "array": list, "string": str, "boolean": bool}
+
+
+def validate(data, schema, path="$"):
+    """Рекурсивная проверка по нашим схемам. Возвращает список ошибок (пусто = ок)."""
+    kind = schema.get("type")
+    if kind == "integer":
+        ok = isinstance(data, int) and not isinstance(data, bool)
+    elif kind in _TYPES:
+        ok = isinstance(data, _TYPES[kind])
+    else:
+        ok = True
+    if not ok:
+        return [f"{path}: ожидался {kind}"]
+    if "enum" in schema and data not in schema["enum"]:
+        return [f"{path}: значение вне enum"]
+    errors = []
+    if isinstance(data, dict):
+        errors += [f"{path}.{k}: нет поля" for k in schema.get("required", []) if k not in data]
+        for k, sub in schema.get("properties", {}).items():
+            if k in data:
+                errors += validate(data[k], sub, f"{path}.{k}")
+    elif isinstance(data, list) and "items" in schema:
+        for i, item in enumerate(data):
+            errors += validate(item, schema["items"], f"{path}[{i}]")
+    return errors
+
+
 def _gemini(model):
     from google import genai
     from google.genai import types
@@ -73,9 +101,9 @@ def ask(prompt, schema, providers, delays, stage, item_id, sleep=time.sleep):
                 sleep(delay)
             try:
                 data = json.loads(call(prompt, schema))
-                missing = [k for k in schema.get("required", []) if k not in data]
-                if missing:
-                    raise ValueError(f"нет полей {missing}")
+                errors = validate(data, schema)
+                if errors:
+                    raise ValueError(f"схема: {errors[:5]}")
                 common.log("llm_ok", stage=stage, item=item_id, sha256=sha, provider=name, attempt=attempt)
                 data["_provider"] = name
                 return data

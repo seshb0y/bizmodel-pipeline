@@ -57,3 +57,31 @@ def test_report_escapes_llm_text(tmp_env):
     r["score"]["summary"] = "<script>alert(1)</script>"
     html = render.render([r], CFG).read_text(encoding="utf-8")
     assert "<script>alert(1)</script>" not in html
+
+
+def test_safe_evaluate_survives_garbage_and_logs(tmp_env):
+    from tests.conftest import read_log
+
+    base = make_ask(4)
+
+    def ask(prompt, schema, stage, item):
+        return {"claims": [{}]} if stage == "critic" else base(prompt, schema, stage, item)
+
+    r = evaluate.safe_evaluate(model(7), CFG, ask, lambda qs, st, i: SRC)
+    assert r == {"model": model(7), "status": "unverified", "stage": "error"}
+    assert any(e["event"] == "evaluate_error" and e["item"] == "m7" for e in read_log(tmp_env))
+
+
+def test_badge_tolerates_passport_without_method(tmp_env):
+    r = run(model(1), make_ask(5))
+    del r["score"]["scores"]["niche"]["method"]
+    del r["score"]["scores"]["niche"]["confidence"]
+    html = render.render([r], CFG).read_text(encoding="utf-8")
+    assert "суждение модели" in html
+
+
+def test_long_text_truncated_in_report(tmp_env):
+    r = run(model(1), make_ask(5))
+    r["score"]["summary"] = "слово " * 200
+    html = render.render([r], CFG).read_text(encoding="utf-8")
+    assert "слово " * 100 not in html and CFG["max_text_len"] == 300

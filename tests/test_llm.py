@@ -1,3 +1,5 @@
+import json
+
 from pipeline import llm
 from tests.conftest import read_log
 
@@ -50,3 +52,41 @@ def test_error_log_scrubs_api_keys(tmp_env):
     llm.ask("p", {}, [("p1", boom)], [], "critic", "m1")
     err = [e for e in read_log(tmp_env) if e["event"] == "llm_error"][0]
     assert "AIza" not in err["error"] and "gsk_" not in err["error"] and "[скрыто]" in err["error"]
+
+
+from pipeline import stages  # noqa: E402
+
+_P = {"source_url": "", "date": "", "method": "суждение модели", "confidence": "низкая"}
+
+
+def _score_answer(**over):
+    crit = {"score": 3, "rationale": "r", **_P}
+    d = {"summary": "s", "payment": "p", "test_plan": ["a"], "test_cost": "$1", "test_weeks": 4,
+         "scores": {k: dict(crit) for k in ("mvp_speed", "niche")}}
+    d.update(over)
+    return d
+
+
+def test_validate_accepts_correct_answer():
+    schema = stages.score_schema(["mvp_speed", "niche"])
+    assert llm.validate(_score_answer(), schema) == []
+
+
+def test_validate_rejects_nested_and_typed_garbage():
+    schema = stages.score_schema(["mvp_speed", "niche"])
+    no_niche = _score_answer()
+    del no_niche["scores"]["niche"]
+    assert llm.validate(no_niche, schema)
+    assert llm.validate(_score_answer(test_weeks=True), schema)  # bool не integer
+    assert llm.validate(_score_answer(test_plan="строка"), schema)
+    bad_enum = _score_answer()
+    bad_enum["scores"]["niche"]["method"] = "левый"
+    assert llm.validate(bad_enum, schema)
+    assert llm.validate({"passed": "false", "failed_criterion": "", "reason": "", "analog": {}}, stages.FILTER_SCHEMA)
+    assert llm.validate({"claims": ["строка"]}, stages.CRITIC_SCHEMA)
+
+
+def test_ask_rejects_invalid_nested_and_retries(tmp_env):
+    answers = iter(['{"claims": ["строка"]}', json.dumps({"claims": [{"claim": "c", "severity": 3, **_P}]})])
+    r = llm.ask("p", stages.CRITIC_SCHEMA, [("a", lambda p, s: next(answers))], [1], "critic", "m1", sleep=NO_SLEEP)
+    assert r["claims"][0]["claim"] == "c"
